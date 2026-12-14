@@ -38,6 +38,15 @@ export function equal(a, b) {
   return diff === 0;
 }
 
+function validateCallbackPort(port) {
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new HttpError(400, "Invalid callback listener port.");
+  }
+  if ((port >= 8000 && port <= 9200) || port === 13333) {
+    throw new HttpError(400, "Callback listener ports 8000–9200 and 13333 are not allowed.");
+  }
+}
+
 export function sessionInput(value) {
   opaque(value.state, "state");
   opaque(value.redemption_challenge, "redemption challenge");
@@ -46,9 +55,7 @@ export function sessionInput(value) {
     throw new HttpError(400, "An integration name must be text of at most 80 characters.");
   }
   const label = suppliedLabel.trim() || DEFAULT_INTEGRATION_NAME;
-  if (!Number.isInteger(value.callback_port) || value.callback_port < 1 || value.callback_port > 65535) {
-    throw new HttpError(400, "Invalid callback listener port.");
-  }
+  validateCallbackPort(value.callback_port);
   const scheme = value.callback_scheme ?? "http";
   if (!["http", "https"].includes(scheme)) throw new HttpError(400, "Invalid callback scheme.");
   return {
@@ -78,6 +85,7 @@ export function callbackInput(url) {
 
 /** Never fetch this destination: only navigate the user's browser to it. */
 export function callbackDestination(address, session, ticket, state) {
+  validateCallbackPort(session.callback_port);
   let url;
   try {
     url = new URL(address.includes("://") ? address.trim() : `http://${address.trim()}`);

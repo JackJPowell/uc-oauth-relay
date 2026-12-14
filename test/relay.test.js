@@ -146,10 +146,10 @@ test("responses are uncacheable; the page denies embedding and external scripts"
   assert.equal((await worker.fetch(new Request("http://connect.example.com/"), env)).status, 400);
 });
 test("Remote destinations support LAN, mDNS and IPv6 but reject injected URLs", () => {
-  const session = { callback_port: 8765, callback_scheme: "http" };
+  const session = { callback_port: 41327, callback_scheme: "http" };
   for (const input of ["remote.local", "http://192.168.1.50", "http://[fd00::1]", "https://remote.example.com:443"]) {
     const url = callbackDestination(input, session, randomSecret(), randomSecret());
-    assert.equal(url.port, "8765"); assert.equal(url.protocol, "http:");
+    assert.equal(url.port, "41327"); assert.equal(url.protocol, "http:");
   }
   for (const input of ["javascript://alert(1)", "http://user:pass@remote.local", "http://remote.local/path",
     "http://remote.local/?secret=1", "http://remote.local/#x", "http://0.0.0.0"]) {
@@ -157,6 +157,20 @@ test("Remote destinations support LAN, mDNS and IPv6 but reject injected URLs", 
   }
 });
 
+
+test("callback registration and destinations enforce the Remote port restrictions", async () => {
+  const { env } = environment();
+  for (const port of [8000, 8787, 9200, 13333]) {
+    assert.equal((await begin(env, { callback_port: port })).response.status, 400);
+    assert.throws(() => callbackDestination("remote.local", { callback_port: port, callback_scheme: "http" },
+      randomSecret(), randomSecret()), /not allowed/);
+  }
+  for (const port of [7999, 9201, 13332, 13334, 18765, 41327]) {
+    assert.equal((await begin(env, { callback_port: port })).response.status, 201);
+    assert.equal(callbackDestination("remote.local", { callback_port: port, callback_scheme: "http" },
+      randomSecret(), randomSecret()).port, String(port));
+  }
+});
 
 test("integration names are dynamic and missing or blank names use a neutral fallback", async () => {
   const { env } = environment();

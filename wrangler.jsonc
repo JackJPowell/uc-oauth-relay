@@ -4,6 +4,8 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-12-14",
   "workers_dev": true,
+  "routes": [{ "pattern": "connect.unfurled.link", "custom_domain": true }],
+  "dev": { "port": 18765 },
   "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none" },
   "observability": { "enabled": false },
   "durable_objects": {

@@ -76,7 +76,7 @@ authorization_url = provider.authorize_url(
 | `OAuthCallbackOptions` | Explicit listener configuration; absent/`None` means disabled |
 | `relay_url` | Required, fixed HTTPS origin, without credentials, path, query or fragment |
 | `bind_host` | Defaults to the integration interface; wildcard binding is necessary for LAN browsers |
-| `port` | Default `0`: OS assigns an available port. The actual bound port is sent to the relay |
+| `port` | Default `0`: OS assigns an available permitted port. The actual bound port is sent to the relay; ports 8000–9200 (inclusive) and 13333 are prohibited |
 | `timeout` | Default 600 seconds, configurable downwards; must not exceed the relay's 600-second lifetime |
 | `await driver.oauth.begin(integration_name=...)` | Bind, register and return an `OAuthCallbackSession`; reject disabled/outside-setup calls |
 | `session.state` | 32 cryptographically random bytes, base64url without padding: exactly 43 characters |
@@ -110,7 +110,10 @@ required for version 1. Developers should not need to build an HTTP server or im
 ## Listener behavior
 
 - Share one listener within a driver process, with separate state-bound pending sessions. Use the actual bound
-  ephemeral port in registration so different integration processes do not fight over port 8765.
+  ephemeral port in registration so different integration processes do not fight over a fixed port.
+  Ports 8000–9200 (inclusive) and 13333 must not be used for bound or advertised listener ports. Reject
+  prohibited explicit ports; if OS assignment selects a prohibited port, close the socket and retry before
+  registering the session. The relay rejects prohibited callback ports.
 - `GET /oauth/callback` is the only callback route. Accept exactly one `state` and one `ticket`, each exactly
   43 base64url characters. Reject oversized URLs, repeated parameters, unknown/expired/cancelled states and
   callbacks for a session owned by another setup flow. No arbitrary remote URL or relay URL is accepted here.

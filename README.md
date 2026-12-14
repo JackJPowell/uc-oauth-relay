@@ -5,48 +5,12 @@ It receives an OAuth authorization-code callback at a public HTTPS address, then
 Remote/integration host address and click **Connect to Remote**. The browser carries a one-time ticket to a
 local listener; the integration redeems the actual authorization response over HTTPS.
 
-This is a standalone deployable component. The temporary listener is **not implemented in ucapi-framework
-yet**. This relay is a separate, provider-independent project. Its exact framework contract
-is in [the listener spec](docs/oauth-listener-spec.md).
+This is a standalone deployable component. The temporary listener is delivered as part of the ucapi-framework
+This relay is a separate, provider-independent project.
 
 The displayed integration name comes from the session’s `integration_name` field; it is never tied to a provider.
 If the name is missing, null, empty or whitespace-only, the relay and browser both use **Your integration**.
 The browser inserts labels as plain text, so names cannot inject markup.
-
-The visual style uses a blue application bar, white settings card, familiar form controls and responsive
-layout, with automatic dark mode. It is an independent community tool, not a Home Assistant-branded site.
-
-## Hosting and custom domains on the Free plan
-
-**Yes: you can buy your own domain and use it here without upgrading Cloudflare hosting.** Register the domain
-with Cloudflare Registrar or another registrar, add it to Cloudflare on the Free plan, and use a subdomain
-such as `connect.yourdomain.com`. Cloudflare's Worker Custom Domain setup creates the DNS record and certificate.
-Domain registration and renewal are separate costs; premium certificates, a paid Worker plan, a Tunnel, and a
-publicly exposed Remote are not required for this design.
-
-As checked on December 14, 2026:
-
-| Component | Free plan fit |
-| --- | --- |
-| Worker HTTP requests | 100,000 per day across the account's Workers; other Workers share the allowance |
-| Durable Objects | SQLite-backed Durable Objects are supported on Workers Free |
-| Session storage | One small, short-lived SQLite-backed Durable Object per authorization attempt |
-| HTTPS | Cloudflare supplies managed certificates for Worker Custom Domains; Universal SSL is also available on Free |
-| Domain name | Registration/renewal costs are paid separately to the registrar |
-
-The relay deliberately uses `new_sqlite_classes`, not a legacy KV-backed Durable Object namespace. In addition
-to Worker limits, Durable Objects have their own free compute/storage/operation limits. A flow makes several
-Worker and Durable Object requests, so the request allowance is **not** 100,000 authorizations per day. Free
-quotas can be exhausted by traffic or abuse; requests then fail until limits reset. Keeping the Worker on
-Free does not automatically upgrade it to paid hosting.
-
-Cloudflare documentation:
-
-- [Worker pricing](https://developers.cloudflare.com/workers/platform/pricing/)
-- [Worker limits](https://developers.cloudflare.com/workers/platform/limits/)
-- [Durable Objects Free plan and pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/)
-- [Worker Custom Domains and managed certificates](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
-- [Universal SSL availability](https://developers.cloudflare.com/ssl/edge-certificates/universal-ssl/)
 
 ## Deploy to your existing Cloudflare account
 
@@ -64,37 +28,48 @@ Select your existing account when prompted. No client secret, API key, KV namesp
 paid subscription or application environment variable is needed. The committed Wrangler configuration creates
 and binds the SQLite-backed `OAuthSession` Durable Object and includes the static page assets.
 
-Wrangler prints a URL like `https://uc-oauth-relay.<your-workers-subdomain>.workers.dev`.
+The committed configuration deploys to the custom domain `https://connect.unfurled.link` and also keeps
+the `https://uc-oauth-relay.<your-workers-subdomain>.workers.dev` endpoint enabled for testing.
 You can deploy this under your existing account without changing your other workers.
 
 Visit the printed URL. With no authorization attached, it explains that the user should start from integration
 setup. `/health` should return `{"status":"ok","protocol_version":1}`. This confirms the HTTP endpoint only; completing the flow requires the proposed framework listener.
 
-### Add your own domain
+### Custom domain: connect.unfurled.link
+
+`wrangler.jsonc` already configures `connect.unfurled.link` as a Custom Domain. Ensure the `unfurled.link`
+zone is active in your Cloudflare account, then run `npm run deploy`. Wrangler configures the Custom Domain;
+you do not need to add it manually in the dashboard. Cloudflare creates the DNS record and provisions HTTPS.
+Once active, check `https://connect.unfurled.link/health` and register this provider callback:
+
+```text
+https://connect.unfurled.link/oauth/callback
+```
+
+For reference, the equivalent dashboard setup is:
 
 1. Register a domain, either with Cloudflare Registrar or another registrar.
 2. If registered elsewhere, add the domain to Cloudflare, choose its **Free** website plan, and change the
    registrar's nameservers to the ones Cloudflare supplies. Wait for the zone to become active. Preserve any
    existing DNS/mail records during this change.
 3. In Cloudflare, open **Workers & Pages → uc-oauth-relay → Settings → Domains & Routes → Add → Custom Domain**.
-4. Enter a first-level subdomain such as `connect.yourdomain.com`. Use a hostname with no conflicting existing
+4. Enter a first-level subdomain such as `connect.unfurled.link`. Use a hostname with no conflicting existing
    CNAME record. Cloudflare creates the DNS record and provisions HTTPS.
-5. Wait until the custom domain and certificate are active. Visit `https://connect.yourdomain.com/health`.
-6. Use `https://connect.yourdomain.com` as the framework's relay origin, and register this exact provider callback:
+5. Wait until the custom domain and certificate are active. Visit `https://connect.unfurled.link/health`.
+6. Use `https://connect.unfurled.link` as the framework's relay origin, and register this exact provider callback:
 
    ```text
-   https://connect.yourdomain.com/oauth/callback
+   https://connect.unfurled.link/oauth/callback
    ```
 
 Use the same origin for registration, provider callback and redemption throughout a setup session. A
 `workers.dev` callback and a custom-domain callback are distinct redirect URIs to the OAuth provider. Switching
 requires updating the provider application's registered Redirect URI and starting a new setup session.
 
-You can alternatively manage the Custom Domain through Wrangler. Add a real domain you own to
-`wrangler.jsonc`, then redeploy:
+The Custom Domain is managed through this entry already present in `wrangler.jsonc`:
 
 ```json
-"routes": [{ "pattern": "connect.yourdomain.com", "custom_domain": true }]
+"routes": [{ "pattern": "connect.unfurled.link", "custom_domain": true }]
 ```
 
 Keep `workers_dev: true` for testing if desired. Once integrations use the custom domain, you can set it to
@@ -106,7 +81,7 @@ browser challenge in front of the relay's machine API routes: the integration mu
 ```text
 Integration begins setup and registers a state/proof challenge over HTTPS
     → User signs in with provider
-    → Provider redirects browser to https://connect.example.com/oauth/callback
+    → Provider redirects browser to https://connect.unfurled.link/oauth/callback
     → Relay stores code/error for at most 10 minutes
     → Completion page asks for Remote address
     → Browser navigates to the integration's temporary LAN listener with ticket + state
@@ -141,7 +116,7 @@ optional address preference in browser local storage, never tokens, codes or the
 | `POST /v1/sessions/cancel` | Framework cancels using its private proof |
 | `GET /health` | Basic endpoint availability and protocol version |
 
-The wire formats and Python API proposal are in [the framework spec](docs/oauth-listener-spec.md).
+
 Calls use JSON with an 8 KiB body limit. Sessions expire after 600 seconds and alarms remove abandoned data.
 Redeeming or cancelling removes the record immediately. There is no token refresh endpoint and no CORS-enabled
 browser API to the Remote. A top-level browser navigation performs the local handoff.
@@ -164,7 +139,10 @@ npm run dev
 
 In another terminal, run `node test/runtime-smoke.mjs` to exercise the actual local Durable Object runtime.
 Pass the printed origin as an argument if it is not `http://127.0.0.1:18765`; for example,
-`node test/runtime-smoke.mjs http://localhost:8787`.
+`node test/runtime-smoke.mjs http://localhost:18765`.
+
+The development server uses port `18765`. Remote callback listener ports `8000`–`9200` (inclusive) and
+`13333` are prohibited; the relay rejects sessions and callback destinations using those ports.
 
 Open the URL Wrangler prints. It runs both the page and a local Durable Object simulation; the root page is
 an intentional no-session introduction. A full local test must first register a session and deliver a mock

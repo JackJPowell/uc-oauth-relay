@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Remote Connect · Link your account</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="/" aria-label="Remote Connect home">
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="8" y="3" width="16" height="26" rx="6" stroke="currentColor" stroke-width="2.4"/><circle cx="16" cy="12" r="3" stroke="currentColor" stroke-width="2"/><path d="M13 21h6M16 18v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Remote Connect</span>
+    </a>
+    <span class="header-label">Account linking</span>
+  </header>
+  <main>
+    <div class="page-heading"><span class="eyebrow">YOUR ACCOUNTS. YOUR REMOTE.</span><h1>One last step.</h1><p id="intro">Return to your Remote to finish connecting your account.</p></div>
+    <section class="connect-card" aria-labelledby="card-title">
+      <div class="card-heading">
+        <div id="status-icon" class="status-icon" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none"><path d="m7 14 5 5 9-10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div><div id="integration-label" class="integration-label">YOUR INTEGRATION</div><h2 id="card-title">Ready to connect</h2></div>
+      </div>
+      <p id="status-message" class="card-description" role="status" aria-live="polite">Checking your sign-in confirmation…</p>
+      <form id="connect-form" novalidate>
+        <label for="remote-address">Remote address</label>
+        <div class="input-wrap"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 15 15 9M8 16l-1 1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m2 8a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 0 0-5-5l-1 1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" transform="translate(1 0) scale(.9)"/></svg><input id="remote-address" name="remote-address" type="url" placeholder="http://192.168.1.50" autocomplete="url" autocapitalize="none" spellcheck="false" aria-describedby="address-help input-error" disabled></div>
+        <p id="address-help" class="field-help">Use the address you use to open your Remote’s configurator. If the integration runs on another computer, use that computer’s address.</p>
+        <p id="input-error" class="input-error" role="alert" hidden></p>
+        <label class="checkbox-label"><input id="remember-address" type="checkbox" checked disabled><span>Remember this address in this browser</span></label>
+        <div class="destination" id="destination" hidden><span>Finish setup at</span><output id="destination-text"></output></div>
+        <button class="primary-button" id="connect-button" type="submit" disabled>Connect to Remote</button>
+        <p id="expiry-note" class="expiry-note">Your sign-in confirmation is available for a limited time.</p>
+      </form>
+      <div class="card-footer"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 4 6v5c0 5 8 10 8 10s8-5 8-10V6l-8-3Z" stroke="currentColor" stroke-width="1.7"/><path d="m8.5 11.5 2.5 2.5 4.5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><p>Your account password and application secret stay with your provider and integration. This page only helps you complete the connection.</p></div>
+    </section>
+    <details class="help-card"><summary>Need help finding your Remote?</summary><p>Your Remote and browser should be on the same network. Find the Remote’s IP address in its network settings, then enter it above. The setup connection may use a different port from the configurator; the correct port is supplied automatically.</p><p>If setup has expired, start the connection again from your integration’s setup screen.</p></details>
+    <footer class="page-footer">Built for Unfolded Circle integrations<span>Independent community tool</span></footer>
+  </main>
+</body>
+</html>
